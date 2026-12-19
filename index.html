@@ -117,6 +117,93 @@
       background: #4a7a9c;
       transform: scale(1.05);
     }
+    <!-- Ramadan Header Box (HTML + CSS + JS) -->
+<style>
+  .ramadan-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 8px 12px;
+    background: transparent;
+  }
+  .ramadan-box {
+    background: #0f3d2e;
+    color: #ffffff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+  .ramadan-box .divider {
+    opacity: 0.5;
+  }
+  #ramadan-countdown {
+    color: #ffd700;
+    font-weight: bold;
+  }
+</style>
+
+<div class="ramadan-wrapper">
+  <div id="ramadan-header-box" class="ramadan-box">
+    <span>🌙 <strong>সেহরি শেষ:</strong> <span id="sehri-time">--:-- AM</span></span>
+    <span class="divider">|</span>
+    <span><strong>ইফতার:</strong> <span id="iftar-time">--:-- PM</span></span>
+    <span class="divider">|</span>
+    <span id="ramadan-countdown">Loading...</span>
+  </div>
+</div>
+
+<script>
+  // প্রয়োজনে সেহরি শেষ ও ইফতারের সময় বদলান (24-hour format: HH:MM)
+  const sehriEnd24 = "04:40";
+  const iftar24 = "17:01";
+
+  function formatTo12Hour(time24) {
+    let [h, m] = time24.split(":").map(Number);
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+  }
+
+  document.getElementById("sehri-time").textContent = formatTo12Hour(sehriEnd24);
+  document.getElementById("iftar-time").textContent = formatTo12Hour(iftar24);
+
+  function updateRamadanCountdown() {
+    const now = new Date();
+    const [sh, sm] = sehriEnd24.split(":").map(Number);
+    const [ih, im] = iftar24.split(":").map(Number);
+
+    const sehriDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sh, sm, 0);
+    const iftarDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), ih, im, 0);
+
+    let target, label;
+    if (now < sehriDate) {
+      target = sehriDate;
+      label = "সেহরি বাকি: ";
+    } else if (now < iftarDate) {
+      target = iftarDate;
+      label = "ইফতার বাকি: ";
+    } else {
+      target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, sh, sm, 0);
+      label = "আগামী সেহরি: ";
+    }
+
+    const diff = target - now;
+    const hrs = Math.floor(diff / (1000 * 60 * 60));
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+
+    document.getElementById("ramadan-countdown").textContent =
+      `${label}${hrs}h ${mins}m ${secs}s`;
+  }
+
+  updateRamadanCountdown();
+  setInterval(updateRamadanCountdown, 1000);
+</script>
 
     /* ===== CONTAINER & PAGES ===== */
     .container {
