@@ -739,67 +739,102 @@
       <img src="pond.jpg" alt="pond">
     </div>
     <div class="header-overlay"></div>
-    <div class="header-content">
-      <h1>স্বাগতম চন্দ্রকোটা গ্রাম</h1>
-      <p>A Beautiful village in Purba Bardhaman, West Bengal</p>
-    </div>
-  </header>
-
-  <!-- ===== NAVIGATION ===== -->
-  <nav>
-    <ul>
-      <li><a href="#" data-page="home" class="active">Home</a></li>
-      <li><a href="#" data-page="about">About</a></li>
-      <li><a href="#" data-page="gallery">Gallery</a></li>
-      <li><a href="#" data-page="contact">Contact</a></li>
-      <li><a href="#" data-page="news">News</a></li>
-      <li><a href="#" data-page="notice">Notice</a></li>
-      <li><a href="#" data-page="video">Video</a></li>
-      <li><a href="#" data-page="namaz">নামাজের সূচি</a></li>
-    </ul>
-  </nav>
- <!-- Ramadan Header Box (HTML + CSS + JS) -->
+   <!-- ===== HEADER CONTENT WITH LEFT/RIGHT SEHRI, IFTAR & WEATHER ===== -->
 <style>
-  .ramadan-wrapper {
+  .header-grid {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    padding: 0 24px;
     display: flex;
-    justify-content: center;
-    padding: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    text-align: center;
+    color: #ffffff;
     background: transparent;
   }
-  .ramadan-box {
-    background: #0f3d2e;
-    color: #ffffff;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-size: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  .side-ramadan {
+    flex: 1;
+    background: transparent;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
   }
-  .ramadan-box .divider {
-    opacity: 0.5;
-  }
-  #ramadan-countdown {
+  .side-ramadan .ramadan-label {
+    font-size: 1.3rem;
+    font-weight: 600;
     color: #ffd700;
-    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .side-ramadan .ramadan-clock {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffffff;
+  }
+  .side-ramadan .ramadan-sub {
+    font-size: 1rem;
+    color: #e2f5e9;
+    margin-top: 2px;
+  }
+  .center-title {
+    flex: 2;
+    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85);
+  }
+  .center-title h1 {
+    font-size: 3.3rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .center-title p {
+    font-size: 1.35rem;
+    opacity: 0.95;
+    margin-bottom: 10px;
+  }
+  .weather-transparent {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #00f5d4;
+    background: transparent;
+    display: inline-block;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  @media (max-width: 768px) {
+    .header-grid { flex-direction: column; gap: 12px; }
+    .center-title { order: 1; }
+    .side-sehri { order: 2; }
+    .side-iftar { order: 3; }
+    .center-title h1 { font-size: 2rem; }
+    .center-title p { font-size: 1rem; }
+    .side-ramadan .ramadan-label { font-size: 1.05rem; }
+    .side-ramadan .ramadan-clock { font-size: 1.5rem; }
+    .weather-transparent { font-size: 1.1rem; }
   }
 </style>
 
-<div class="ramadan-wrapper">
-  <div id="ramadan-header-box" class="ramadan-box">
-    <span>🌙 <strong>সেহরি শেষ:</strong> <span id="sehri-time">--:-- AM</span></span>
-    <span class="divider">|</span>
-    <span><strong>ইফতার:</strong> <span id="iftar-time">--:-- PM</span></span>
-    <span class="divider">|</span>
-    <span id="ramadan-countdown">Loading...</span>
+<div class="header-grid">
+  <div class="side-ramadan side-sehri">
+    <div class="ramadan-label">🌙 সেহরি শেষ</div>
+    <div class="ramadan-clock" id="sehri-time">04:40 AM</div>
+  </div>
+
+  <div class="center-title">
+    <h1>স্বাগতম চন্দ্রকোটা গ্রাম</h1>
+    <p>A Beautiful village in Purba Bardhaman, West Bengal</p>
+    <div class="weather-transparent" id="live-weather">
+      🌡️ চন্দ্রকোটা: লোড হচ্ছে...
+    </div>
+  </div>
+
+  <div class="side-ramadan side-iftar">
+    <div class="ramadan-label">🌇 ইফতার</div>
+    <div class="ramadan-clock" id="iftar-time">05:01 PM</div>
+    <div class="ramadan-sub" id="ramadan-countdown">লোড হচ্ছে...</div>
   </div>
 </div>
 
 <script>
-  // প্রয়োজনে সেহরি শেষ ও ইফতারের সময় বদলান (24-hour format: HH:MM)
   const sehriEnd24 = "04:40";
   const iftar24 = "17:01";
 
@@ -842,9 +877,38 @@
       `${label}${hrs}h ${mins}m ${secs}s`;
   }
 
+  async function fetchChandrakotaTemp() {
+    try {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=23.5984&longitude=88.0988&current=temperature_2m";
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.current && data.current.temperature_2m !== undefined) {
+        const temp = Math.round(data.current.temperature_2m);
+        document.getElementById("live-weather").textContent = `🌡️ চন্দ্রকোটা ${temp}°C`;
+      }
+    } catch (e) {
+      document.getElementById("live-weather").textContent = "🌡️ চন্দ্রকোটা --°C";
+    }
+  }
+
   updateRamadanCountdown();
   setInterval(updateRamadanCountdown, 1000);
-</script>
+  fetchChandrakotaTemp();
+</script>  </header>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav>
+    <ul>
+      <li><a href="#" data-page="home" class="active">Home</a></li>
+      <li><a href="#" data-page="about">About</a></li>
+      <li><a href="#" data-page="gallery">Gallery</a></li>
+      <li><a href="#" data-page="contact">Contact</a></li>
+      <li><a href="#" data-page="news">News</a></li>
+      <li><a href="#" data-page="notice">Notice</a></li>
+      <li><a href="#" data-page="video">Video</a></li>
+      <li><a href="#" data-page="namaz">নামাজের সূচি</a></li>
+    </ul>
+  </nav>
   <div class="container">
     <!-- ===== HOME PAGE ===== -->
     <div id="page-home" class="page">
