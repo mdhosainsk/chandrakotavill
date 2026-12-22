@@ -1697,20 +1697,11 @@
 
     // ===== PRAYER TIMINGS SCRIPT =====
     let currentPrayerList = [
-      { key: 'fajr',    bn: 'ফজর',   file: 'azan1.mp3', name: 'ফজর (Fajr)',       azan: '04:40 AM', namaz: '05:20 AM', sortTime: '05:20' },
-      { key: 'juhr',    bn: 'জোহর',  file: 'azan.mp3',  name: 'জোহর (Juhr)',      azan: '12:45 PM', namaz: '01:15 PM', sortTime: '13:15' },
-      { key: 'asr',     bn: 'আসর',   file: 'azan.mp3',  name: 'আসর (Asr)',        azan: '03:25 PM', namaz: '03:40 PM', sortTime: '15:40' },
-      { key: 'maghrib', bn: 'মাগরিব', file: 'azan.mp3',  name: 'মাগরিব (Maghrib)', azan: '05:02 PM', namaz: '05:05 PM', sortTime: '17:05' },
-      { key: 'esha',    bn: 'ইশা',   file: 'azan.mp3',  name: 'ইশা (Isha)',       azan: '07:00 PM', namaz: '07:20 PM', sortTime: '19:20' }
-    ];
-
-    // Katwa (Hanafi) Waqt Start & End (API load na hole fallback hisabe kaj korbe)
-    let apiWaqtWindows = [
-      { key: 'fajr',    bn: 'ফজর',   startMin: 295,  endMin: 376 },  // 04:55 AM - 06:16 AM
-      { key: 'juhr',    bn: 'জোহর',  startMin: 696,  endMin: 920 },  // 11:36 AM - 03:20 PM
-      { key: 'asr',     bn: 'আসর',   startMin: 920,  endMin: 1016 }, // 03:20 PM - 04:56 PM
-      { key: 'maghrib', bn: 'মাগরিব', startMin: 1016, endMin: 1097 }, // 04:56 PM - 06:17 PM
-      { key: 'esha',    bn: 'ইশা',   startMin: 1097, endMin: 295 }   // 06:17 PM - 04:55 AM
+      { key: 'fajr',    bn: 'ফজর',   file: 'azan1.mp3', name: 'ফজর (Fajr)',       azan: '04:40 AM', namaz: '05:20 AM', sortTime: '05:20', waqtStart: '04:55 AM', waqtEnd: '06:16 AM' },
+      { key: 'juhr',    bn: 'জোহর',  file: 'azan.mp3',  name: 'জোহর (Juhr)',      azan: '12:45 PM', namaz: '01:15 PM', sortTime: '13:15', waqtStart: '11:36 AM', waqtEnd: '03:20 PM' },
+      { key: 'asr',     bn: 'আসর',   file: 'azan.mp3',  name: 'আসর (Asr)',        azan: '03:25 PM', namaz: '03:40 PM', sortTime: '15:40', waqtStart: '03:20 PM', waqtEnd: '04:56 PM' },
+      { key: 'maghrib', bn: 'মাগরিব', file: 'azan.mp3',  name: 'মাগরিব (Maghrib)', azan: '05:02 PM', namaz: '05:05 PM', sortTime: '17:05', waqtStart: '04:56 PM', waqtEnd: '06:17 PM' },
+      { key: 'esha',    bn: 'ইশা',   file: 'azan.mp3',  name: 'ইশা (Isha)',       azan: '07:00 PM', namaz: '07:20 PM', sortTime: '19:20', waqtStart: '06:17 PM', waqtEnd: '04:55 AM' }
     ];
 
     function parseTimeToMinutes(timeStr) {
@@ -1761,10 +1752,11 @@
       const isFriday = dayOfWeek === 5;
       const isAfterFajrJamatOnFriday = isFriday && (currentMinutes >= fajrJamatMinutes);
 
+      const prevJuhr = currentPrayerList[1];
       if (isAfterFajrJamatOnFriday) {
-        currentPrayerList[1] = { key: 'juhr', bn: 'জুম্মা', file: 'azan.mp3', name: 'জুম্মা (Jummah)', azan: '12:05 PM', namaz: '12:45 PM', sortTime: '12:45' };
+        currentPrayerList[1] = { ...prevJuhr, key: 'juhr', bn: 'জুম্মা', file: 'azan.mp3', name: 'জুম্মা (Jummah)', azan: '12:05 PM', namaz: '12:45 PM', sortTime: '12:45' };
       } else {
-        currentPrayerList[1] = { key: 'juhr', bn: 'জোহর', file: 'azan.mp3', name: 'জোহর (Juhr)', azan: '12:45 PM', namaz: '01:15 PM', sortTime: '13:15' };
+        currentPrayerList[1] = { ...prevJuhr, key: 'juhr', bn: 'জোহর', file: 'azan.mp3', name: 'জোহর (Juhr)', azan: '12:45 PM', namaz: '01:15 PM', sortTime: '13:15' };
       }
 
       const tableEl = document.getElementById('namazPrayerTable');
@@ -1818,9 +1810,8 @@
 
         if (data?.data?.timings) {
           const t = data.data.timings;
-          const nextFajr = dataTom?.data?.timings ? hhmmToMin(dataTom.data.timings.Fajr) : hhmmToMin(t.Fajr);
+          const nextFajrMin = dataTom?.data?.timings ? hhmmToMin(dataTom.data.timings.Fajr) : hhmmToMin(t.Fajr);
 
-          // 1. Masjid table-er Maghrib azan o jamat update
           const sunsetMin = hhmmToMin(t.Sunset);
           if (sunsetMin !== null) {
             const azanTotalMinutes = sunsetMin + 6;
@@ -1834,14 +1825,26 @@
             }
           }
 
-          // 2. Katwa Hanafi automatic Waqt Start & End update
-          apiWaqtWindows = [
-            { key: 'fajr',    bn: 'ফজর',   startMin: hhmmToMin(t.Fajr),    endMin: hhmmToMin(t.Sunrise) },
-            { key: 'juhr',    bn: 'জোহর',  startMin: hhmmToMin(t.Dhuhr),   endMin: hhmmToMin(t.Asr) },
-            { key: 'asr',     bn: 'আসর',   startMin: hhmmToMin(t.Asr),     endMin: hhmmToMin(t.Maghrib) },
-            { key: 'maghrib', bn: 'মাগরিব', startMin: hhmmToMin(t.Maghrib), endMin: hhmmToMin(t.Isha) },
-            { key: 'esha',    bn: 'ইশা',   startMin: hhmmToMin(t.Isha),    endMin: nextFajr }
-          ];
+          const fajrStart = hhmmToMin(t.Fajr);
+          const sunriseMin = hhmmToMin(t.Sunrise);
+          const juhrStart = hhmmToMin(t.Dhuhr);
+          const asrStart = hhmmToMin(t.Asr);
+          const maghribStart = hhmmToMin(t.Maghrib);
+          const ishaStart = hhmmToMin(t.Isha);
+
+          const setWaqt = (key, sMin, eMin) => {
+            const obj = currentPrayerList.find(p => p.key === key);
+            if (obj && sMin !== null && eMin !== null) {
+              obj.waqtStart = fmt12(sMin);
+              obj.waqtEnd = fmt12(eMin);
+            }
+          };
+
+          setWaqt('fajr', fajrStart, sunriseMin);
+          setWaqt('juhr', juhrStart, asrStart);
+          setWaqt('asr', asrStart, maghribStart);
+          setWaqt('maghrib', maghribStart, ishaStart);
+          setWaqt('esha', ishaStart, nextFajrMin);
 
           updateNamazDashboard();
           updateWaqtOverlay();
@@ -1851,7 +1854,7 @@
       }
     }
 
-    // ===== WAQT START/END & AUTO AZAN (NO DUPLICATE CLOCK) =====
+    // ===== WAQT START/END & AUTO AZAN (ORDERED FLOW + CURRENT TIME MATCH) =====
     const audioEl = document.getElementById('azan-audio');
     const enableBtn = document.getElementById('enable-azan-btn');
     let lastPlayed = '';
@@ -1871,30 +1874,50 @@
       });
     }
 
+    function getOrderedWaqtForCurrentTime(curMinutes) {
+      const windows = currentPrayerList.map((p, idx) => {
+        const s = parseTimeToMinutes(p.waqtStart);
+        const e = parseTimeToMinutes(p.waqtEnd);
+        return { index: idx, prayer: p, startMin: s, endMin: e };
+      });
+
+      // ১. বর্তমান সময় কোনো ওয়াক্তের [start, end) সীমার ভেতরে পড়লে সেটাই চলমান ওয়াক্ত
+      for (const w of windows) {
+        if (w.startMin === null || w.endMin === null) continue;
+        if (w.key === 'esha' || w.prayer.key === 'esha') {
+          if (curMinutes >= w.startMin || curMinutes < w.endMin) {
+            return { prayer: w.prayer, statusText: 'চলমান ওয়াক্ত' };
+          }
+        } else if (curMinutes >= w.startMin && curMinutes < w.endMin) {
+          return { prayer: w.prayer, statusText: 'চলমান ওয়াক্ত' };
+        }
+      }
+
+      // ২. দুই ওয়াক্তের মাঝের গ্যাপে (যেমন 06:16 AM - 11:36 AM) ক্রম অনুযায়ী পরবর্তী ওয়াক্ত দেখাবে
+      for (const w of windows) {
+        if (w.startMin !== null && curMinutes < w.startMin) {
+          return { prayer: w.prayer, statusText: 'পরবর্তী ওয়াক্ত' };
+        }
+      }
+
+      return { prayer: windows[0].prayer, statusText: 'পরবর্তী ওয়াক্ত' };
+    }
+
     function updateWaqtOverlay() {
       const now = new Date();
       const cur = now.getHours() * 60 + now.getMinutes();
 
-      // Waqt Start / End: Katwa Hanafi API (apiWaqtWindows) theke
-      let active = apiWaqtWindows[apiWaqtWindows.length - 1];
-      for (let i = 0; i < apiWaqtWindows.length; i++) {
-        const s = apiWaqtWindows[i].startMin;
-        const e = apiWaqtWindows[i].endMin;
-        if (s !== null && e !== null && (s < e ? (cur >= s && cur < e) : (cur >= s || cur < e))) {
-          active = apiWaqtWindows[i];
-          break;
-        }
-      }
+      const { prayer: active, statusText } = getOrderedWaqtForCurrentTime(cur);
 
       const startEl = document.getElementById('waqt-start-text');
       const endEl = document.getElementById('waqt-end-text');
       const labelEl = document.getElementById('active-waqt-label');
 
-      if (startEl && active.startMin !== null) startEl.textContent = `${active.bn} শুরু: ${fmt12(active.startMin)}`;
-      if (endEl && active.endMin !== null) endEl.textContent = `${active.bn} শেষ: ${fmt12(active.endMin)}`;
-      if (labelEl) labelEl.textContent = `চলমান ওয়াক্ত: ${active.bn}`;
+      if (startEl) startEl.textContent = `${active.bn} শুরু: ${active.waqtStart}`;
+      if (endEl) endEl.textContent = `${active.bn} শেষ: ${active.waqtEnd}`;
+      if (labelEl) labelEl.textContent = `${statusText}: ${active.bn}`;
 
-      // Azan auto-play: Masjid table-er azan time (currentPrayerList) theke
+      // আজান অটো-প্লে (টেবিলের আজান সময় অনুযায়ী)
       const match = currentPrayerList.find(item => parseTimeToMinutes(item.azan) === cur);
       const key = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${match ? match.key : ''}`;
       if (match && now.getSeconds() <= 5 && lastPlayed !== key && audioEl) {
