@@ -1697,7 +1697,7 @@
 
     // ===== PRAYER TIMINGS SCRIPT =====
     let currentPrayerList = [
-      { key: 'fajr',    bn: 'ফজর',   file: 'azan1.mp3', name: 'ফজর (Fajr)',       azan: '04:40 AM', namaz: '05:20 AM', sortTime: '05:20', waqtStart: '04:55 AM', waqtEnd: '06:16 AM' },
+      { key: 'fajr',    bn: 'ফজর',   file: 'azan1.mp3', name: 'ফজর (Fajr)',       azan: '04:55 AM', namaz: '05:40 AM', sortTime: '05:40', waqtStart: '04:55 AM', waqtEnd: '06:16 AM' },
       { key: 'juhr',    bn: 'জোহর',  file: 'azan.mp3',  name: 'জোহর (Juhr)',      azan: '12:45 PM', namaz: '01:15 PM', sortTime: '13:15', waqtStart: '11:36 AM', waqtEnd: '03:20 PM' },
       { key: 'asr',     bn: 'আসর',   file: 'azan.mp3',  name: 'আসর (Asr)',        azan: '03:25 PM', namaz: '03:40 PM', sortTime: '15:40', waqtStart: '03:20 PM', waqtEnd: '04:56 PM' },
       { key: 'maghrib', bn: 'মাগরিব', file: 'azan.mp3',  name: 'মাগরিব (Maghrib)', azan: '05:02 PM', namaz: '05:05 PM', sortTime: '17:05', waqtStart: '04:56 PM', waqtEnd: '06:17 PM' },
@@ -1814,7 +1814,7 @@
 
           const sunsetMin = hhmmToMin(t.Sunset);
           if (sunsetMin !== null) {
-            const azanTotalMinutes = sunsetMin + 6;
+            const azanTotalMinutes = sunsetMin + 7;
             const azanHours = Math.floor(azanTotalMinutes / 60);
             const azanMins = azanTotalMinutes % 60;
             const maghribObj = currentPrayerList.find(p => p.key === 'maghrib');
