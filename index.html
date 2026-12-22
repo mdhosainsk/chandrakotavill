@@ -1556,7 +1556,7 @@
     <p>&copy; 2026 Chandrakota Village. All rights reserved. | Website by <a href="mailto:mdhosainsk@yahoo.com">Md Hosain Sk</a></p>
   </footer>
 
- <!-- ===== JAVASCRIPT LOGIC ===== -->
+<!-- ===== JAVASCRIPT LOGIC ===== -->
 <script>
   (function() {
     // ===== HEADER SLIDER =====
@@ -1704,6 +1704,15 @@
       { key: 'esha',    bn: 'ইশা',   file: 'azan.mp3',  name: 'ইশা (Isha)',       azan: '07:00 PM', namaz: '07:20 PM', sortTime: '19:20' }
     ];
 
+    // Katwa (Hanafi) Waqt Start & End (API load na hole fallback hisabe kaj korbe)
+    let apiWaqtWindows = [
+      { key: 'fajr',    bn: 'ফজর',   startMin: 295,  endMin: 376 },  // 04:55 AM - 06:16 AM
+      { key: 'juhr',    bn: 'জোহর',  startMin: 696,  endMin: 920 },  // 11:36 AM - 03:20 PM
+      { key: 'asr',     bn: 'আসর',   startMin: 920,  endMin: 1016 }, // 03:20 PM - 04:56 PM
+      { key: 'maghrib', bn: 'মাগরিব', startMin: 1016, endMin: 1097 }, // 04:56 PM - 06:17 PM
+      { key: 'esha',    bn: 'ইশা',   startMin: 1097, endMin: 295 }   // 06:17 PM - 04:55 AM
+    ];
+
     function parseTimeToMinutes(timeStr) {
       const m = (timeStr || '').trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
       if (!m) return null;
@@ -1713,6 +1722,11 @@
       if (modifier === 'PM' && hours < 12) hours += 12;
       if (modifier === 'AM' && hours === 12) hours = 0;
       return hours * 60 + minutes;
+    }
+
+    function hhmmToMin(str) {
+      const m = String(str || '').match(/(\d{1,2}):(\d{2})/);
+      return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : null;
     }
 
     function fmt12(total) {
@@ -1790,35 +1804,50 @@
 
     async function fetchMaghribTime() {
       try {
-        const response = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Katwa&country=India&method=1');
-        const data = await response.json();
-        if (data && data.data && data.data.timings) {
-          const [hours, minutes] = data.data.timings.Sunset.split(':').map(Number);
-          const azanTotalMinutes = hours * 60 + minutes + 6;
-          const azanHours = Math.floor(azanTotalMinutes / 60);
-          const azanMins = azanTotalMinutes % 60;
-          const azanPeriod = azanHours >= 12 ? 'PM' : 'AM';
-          const formattedAzanHours = azanHours % 12 || 12;
-          const maghribAzan = `${String(formattedAzanHours).padStart(2, '0')}:${String(azanMins).padStart(2, '0')} ${azanPeriod}`;
+        const now = new Date();
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+        const fmtDate = d => `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
 
-          const jamatTotalMinutes = azanTotalMinutes + 3;
-          const jamatHours = Math.floor(jamatTotalMinutes / 60);
-          const jamatMins = jamatTotalMinutes % 60;
-          const jamatPeriod = jamatHours >= 12 ? 'PM' : 'AM';
-          const formattedJamatHours = jamatHours % 12 || 12;
-          const maghribJamat = `${String(formattedJamatHours).padStart(2, '0')}:${String(jamatMins).padStart(2, '0')} ${jamatPeriod}`;
+        const [resToday, resTom] = await Promise.all([
+          fetch(`https://api.aladhan.com/v1/timingsByCity/${fmtDate(now)}?city=Katwa&country=India&method=1&school=1`),
+          fetch(`https://api.aladhan.com/v1/timingsByCity/${fmtDate(tomorrow)}?city=Katwa&country=India&method=1&school=1`)
+        ]);
+        const data = await resToday.json();
+        const dataTom = await resTom.json();
 
-          const maghribObj = currentPrayerList.find(p => p.key === 'maghrib');
-          if (maghribObj) {
-            maghribObj.azan = maghribAzan;
-            maghribObj.namaz = maghribJamat;
-            maghribObj.sortTime = `${String(azanHours).padStart(2, '0')}:${String(azanMins).padStart(2, '0')}`;
+        if (data?.data?.timings) {
+          const t = data.data.timings;
+          const nextFajr = dataTom?.data?.timings ? hhmmToMin(dataTom.data.timings.Fajr) : hhmmToMin(t.Fajr);
+
+          // 1. Masjid table-er Maghrib azan o jamat update
+          const sunsetMin = hhmmToMin(t.Sunset);
+          if (sunsetMin !== null) {
+            const azanTotalMinutes = sunsetMin + 6;
+            const azanHours = Math.floor(azanTotalMinutes / 60);
+            const azanMins = azanTotalMinutes % 60;
+            const maghribObj = currentPrayerList.find(p => p.key === 'maghrib');
+            if (maghribObj) {
+              maghribObj.azan = fmt12(azanTotalMinutes);
+              maghribObj.namaz = fmt12(azanTotalMinutes + 3);
+              maghribObj.sortTime = `${String(azanHours).padStart(2, '0')}:${String(azanMins).padStart(2, '0')}`;
+            }
           }
+
+          // 2. Katwa Hanafi automatic Waqt Start & End update
+          apiWaqtWindows = [
+            { key: 'fajr',    bn: 'ফজর',   startMin: hhmmToMin(t.Fajr),    endMin: hhmmToMin(t.Sunrise) },
+            { key: 'juhr',    bn: 'জোহর',  startMin: hhmmToMin(t.Dhuhr),   endMin: hhmmToMin(t.Asr) },
+            { key: 'asr',     bn: 'আসর',   startMin: hhmmToMin(t.Asr),     endMin: hhmmToMin(t.Maghrib) },
+            { key: 'maghrib', bn: 'মাগরিব', startMin: hhmmToMin(t.Maghrib), endMin: hhmmToMin(t.Isha) },
+            { key: 'esha',    bn: 'ইশা',   startMin: hhmmToMin(t.Isha),    endMin: nextFajr }
+          ];
+
           updateNamazDashboard();
           updateWaqtOverlay();
         }
       } catch (err) {
-        console.error('Failed to fetch Maghrib time:', err);
+        console.error('Failed to fetch prayer times:', err);
       }
     }
 
@@ -1846,23 +1875,13 @@
       const now = new Date();
       const cur = now.getHours() * 60 + now.getMinutes();
 
-      const list = currentPrayerList.map((w, i) => {
-        const s = parseTimeToMinutes(w.azan);
-        const nextItem = currentPrayerList[(i + 1) % currentPrayerList.length];
-        const n = parseTimeToMinutes(nextItem.azan);
-        return {
-          ...w,
-          startMin: s,
-          endMin: n !== null ? n - 1 : (s !== null ? s + 120 : 0)
-        };
-      });
-
-      let active = list[list.length - 1];
-      for (let i = 0; i < list.length; i++) {
-        const s = list[i].startMin;
-        const nextS = list[(i + 1) % list.length].startMin;
-        if (s !== null && nextS !== null && (s < nextS ? (cur >= s && cur < nextS) : (cur >= s || cur < nextS))) {
-          active = list[i];
+      // Waqt Start / End: Katwa Hanafi API (apiWaqtWindows) theke
+      let active = apiWaqtWindows[apiWaqtWindows.length - 1];
+      for (let i = 0; i < apiWaqtWindows.length; i++) {
+        const s = apiWaqtWindows[i].startMin;
+        const e = apiWaqtWindows[i].endMin;
+        if (s !== null && e !== null && (s < e ? (cur >= s && cur < e) : (cur >= s || cur < e))) {
+          active = apiWaqtWindows[i];
           break;
         }
       }
@@ -1875,7 +1894,8 @@
       if (endEl && active.endMin !== null) endEl.textContent = `${active.bn} শেষ: ${fmt12(active.endMin)}`;
       if (labelEl) labelEl.textContent = `চলমান ওয়াক্ত: ${active.bn}`;
 
-      const match = list.find(item => item.startMin === cur);
+      // Azan auto-play: Masjid table-er azan time (currentPrayerList) theke
+      const match = currentPrayerList.find(item => parseTimeToMinutes(item.azan) === cur);
       const key = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${match ? match.key : ''}`;
       if (match && now.getSeconds() <= 5 && lastPlayed !== key && audioEl) {
         lastPlayed = key;
