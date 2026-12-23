@@ -1845,7 +1845,18 @@
           setWaqt('asr', asrStart, maghribStart);
           setWaqt('maghrib', maghribStart, ishaStart);
           setWaqt('esha', ishaStart, nextFajrMin);
+// ===== AUTOMATIC SEHRI & IFTAR (+2 MIN) =====
+          const sehriMin = hhmmToMin(t.Imsak) ?? (fajrStart !== null ? fajrStart - 5 : null);
+          const sehriEl = document.getElementById('sehri-time');
+          if (sehriEl && sehriMin !== null) {
+            sehriEl.textContent = fmt12(sehriMin);
+          }
 
+          const iftarBase = maghribStart !== null ? maghribStart : sunsetMin;
+          const iftarEl = document.getElementById('iftar-time');
+          if (iftarEl && iftarBase !== null) {
+            iftarEl.textContent = fmt12(iftarBase + 2);
+          }
           updateNamazDashboard();
           updateWaqtOverlay();
         }
